@@ -1,0 +1,68 @@
+name: Reminders
+
+# All times are UTC. Pakistan time = UTC + 5.
+on:
+  schedule:
+    - cron: '0 2 * * 1,3,5'   # 7:00 am Mon, Wed, Fri  - weigh-in
+    - cron: '30 2 * * 2-5'    # 7:30 am Tue-Fri        - gym
+    - cron: '0 16 * * *'      # 9:00 pm daily          - food log
+    - cron: '0 7 * * 0'       # 12:00 pm Sunday        - weekly check-in
+  workflow_dispatch:
+    inputs:
+      reminder:
+        description: Which reminder to send now
+        type: choice
+        options: [test, gym, weighin, food, checkin]
+        default: test
+
+permissions:
+  contents: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pick the reminder
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "0 2 * * 1,3,5") echo "kind=weighin" >> "$GITHUB_OUTPUT" ;;
+            "30 2 * * 2-5")  echo "kind=gym" >> "$GITHUB_OUTPUT" ;;
+            "0 16 * * *")    echo "kind=food" >> "$GITHUB_OUTPUT" ;;
+            "0 7 * * 0")     echo "kind=checkin" >> "$GITHUB_OUTPUT" ;;
+            *)               echo "kind=${{ inputs.reminder || 'test' }}" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Send it
+        run: |
+          mkdir -p /tmp/reminder && cp scripts/send-reminder.mjs /tmp/reminder/
+          cd /tmp/reminder && npm init -y > /dev/null && npm install --no-audit --no-fund web-push > /dev/null
+          node send-reminder.mjs
+        env:
+          REMINDER: ${{ steps.pick.outputs.kind }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+
+      # GitHub pauses scheduled workflows after 60 days without a commit.
+      # On Sundays, make a tiny commit if the last one is older than 45 days.
+      - name: Keep reminders alive
+        if: steps.pick.outputs.kind == 'checkin'
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > .github/keepalive
+            git config user.name "reminder-bot"
+            git config user.email "reminder-bot@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Keep reminders running"
+            git push
+          fi

@@ -1,0 +1,37 @@
+# Sharjeel is Fit
+
+A personal iPhone web app for a 14-week cut-and-build plan: workout logger, food and protein log, progress dashboard, and the full plan.
+
+**App:** https://sharjeelhussainn.github.io/workout-app/
+
+## What's inside
+
+- **Today** – today's workout, week strip, weigh-in, protein and calories, a daily rule.
+- **Train** – each session pre-loaded from the plan (sets change by phase, deload and Ramadan mode). Shows last time's numbers, pre-fills the weight, rest timer, and tells you when to add weight. Form cues, a pain check and exercise swaps for the shoulder and wrist.
+- **Food** – a no-counting daily checklist, plus quick-tap meals (your usual foods are already in) with calories and protein.
+- **Progress** – weight trend toward 57 kg against the target pace, waist, consistency, weekly check-ins, strength charts, strength tests (weeks 1, 8, 14) and progress photos.
+- **Plan** – the full plan: schedule, phases, rules, nutrition, Ramadan, exercise guide.
+
+All data stays on the phone (localStorage + IndexedDB). Use **Settings → Backup** every couple of weeks.
+
+## Setup (one time)
+
+1. **Turn on hosting:** repo **Settings → Pages → Build and deployment → Source: GitHub Actions**. Then **Actions → Deploy app → Run workflow** (or push any commit).
+2. **Install on iPhone:** open the app link in **Safari** → **Share** → **Add to Home Screen**. You can type any name there.
+3. **Reminders (optional):**
+   1. Repo **Settings → Secrets and variables → Actions → New repository secret**: name `VAPID_PRIVATE_KEY`, value = the private key you were given.
+   2. Open the app from the home screen → **Settings → Reminders → Turn on reminders** → allow → **Copy code**.
+   3. Add a second secret: name `PUSH_SUBSCRIPTION`, value = that code.
+   4. Test it: **Actions → Reminders → Run workflow → test**.
+
+Reminder times (Pakistan time): weigh-in Mon/Wed/Fri 7:00, gym Tue–Fri 7:30, food log daily 9 pm, check-in Sunday 12 pm. GitHub may deliver them up to ~15–30 minutes late. To change times, edit the `cron` lines in `.github/workflows/reminders.yml` (they are in UTC = Pakistan time − 5 h).
+
+## Develop
+
+```bash
+npm install
+npm run dev     # local dev server
+npm run build   # production build in dist/
+```
+
+Plan data lives in `src/data/plan.ts`, foods in `src/data/foods.ts`.
