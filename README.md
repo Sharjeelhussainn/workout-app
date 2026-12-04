@@ -18,11 +18,10 @@ All data stays on the phone (localStorage + IndexedDB). Use **Settings → Backu
 
 1. **Turn on hosting:** repo **Settings → Pages → Build and deployment → Source: GitHub Actions**. Then **Actions → Deploy app → Run workflow** (or push any commit).
 2. **Install on iPhone:** open the app link in **Safari** → **Share** → **Add to Home Screen**. You can type any name there.
-3. **Reminders (optional):**
-   1. Repo **Settings → Secrets and variables → Actions → New repository secret**: name `VAPID_PRIVATE_KEY`, value = the private key you were given.
-   2. Open the app from the home screen → **Settings → Reminders → Turn on reminders** → allow → **Copy code**.
-   3. Add a second secret: name `PUSH_SUBSCRIPTION`, value = that code.
-   4. Test it: **Actions → Reminders → Run workflow → test**.
+3. **Reminders (optional):** open the app from your home screen → **Settings → Reminders** and follow the three steps:
+   1. **Create reminder keys** → save the public key as an Actions **variable** `VAPID_PUBLIC_KEY` and the private key as a **secret** `VAPID_PRIVATE_KEY` (the private key is created on your phone, shown once, and never stored in the app or this repo).
+   2. **Turn on reminders** → save the phone code as a **secret** `PUSH_SUBSCRIPTION`.
+   3. **Actions → Reminders → Run workflow → test**.
 
 Reminder times (Pakistan time): weigh-in Mon/Wed/Fri 7:00, gym Tue–Fri 7:30, food log daily 9 pm, check-in Sunday 12 pm. GitHub may deliver them up to ~15–30 minutes late. To change times, edit the `cron` lines in `.github/workflows/reminders.yml` (they are in UTC = Pakistan time − 5 h).
 

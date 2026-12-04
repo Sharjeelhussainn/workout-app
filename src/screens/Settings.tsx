@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NumInput, Sheet, Switch, toast } from '../components/ui'
-import { REPO_SECRETS_URL, VAPID_PUBLIC_KEY } from '../config'
+import { REPO_ACTIONS_URL, REPO_SECRETS_URL, REPO_VARIABLES_URL } from '../config'
 import { loadPhoto, savePhoto } from '../photos'
 import { getState, replaceState, resetState, update, useStore, type Settings, type State } from '../store'
 import { todayKey } from '../dates'
@@ -82,20 +82,66 @@ function Num({ label, value, onChange }: { label: string; value: number; onChang
 
 // ---------------------------------------------------------------- reminders
 
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
 function urlBase64ToUint8Array(base64: string) {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4)
   const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)))
 }
 
+/** Create a VAPID key pair on the phone. The private key is shown once and never stored. */
+async function createKeys() {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey)
+  return { publicKey: b64url(pub), privateKey: jwk.d! }
+}
+
+function CopyBox({ label, name, value, where, href }: { label: string; name: string; value: string; where: string; href: string }) {
+  return (
+    <div style={{ marginTop: 12 }}>
+      <p className="small" style={{ margin: '0 0 6px' }}>
+        <b>{label}</b>: save on GitHub as a <b>{where}</b> named <code>{name}</code>.
+      </p>
+      <code className="block">{value}</code>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button
+          className="btn sm block"
+          onClick={async () => {
+            await navigator.clipboard.writeText(value)
+            toast('Copied')
+          }}
+        >
+          Copy
+        </button>
+        <a className="btn sm primary block" style={{ textDecoration: 'none' }} href={href} target="_blank" rel="noreferrer">
+          Open GitHub
+        </a>
+      </div>
+    </div>
+  )
+}
+
 function Reminders() {
+  const publicKey = useStore((x) => x.settings.vapidPublicKey)
+  const [privateKey, setPrivateKey] = useState<string | null>(null)
   const [code, setCode] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true
-  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!crypto?.subtle
   const permission = supported ? Notification.permission : 'unsupported'
 
-  const enable = async () => {
+  const makeKeys = async () => {
+    const k = await createKeys()
+    update((d) => {
+      d.settings.vapidPublicKey = k.publicKey
+    })
+    setPrivateKey(k.privateKey)
+    setCode(null)
+  }
+
+  const subscribe = async () => {
     setBusy(true)
     try {
       const perm = await Notification.requestPermission()
@@ -104,8 +150,9 @@ function Reminders() {
         return
       }
       const reg = await navigator.serviceWorker.ready
-      let sub = await reg.pushManager.getSubscription()
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) })
+      const old = await reg.pushManager.getSubscription()
+      if (old) await old.unsubscribe()
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) })
       setCode(JSON.stringify(sub))
     } catch (e) {
       toast('Could not turn on reminders')
@@ -135,38 +182,57 @@ function Reminders() {
         ) : (
           <>
             <p className="small" style={{ marginTop: 0 }}>
-              Gym (Tue–Fri 7:30), weigh-in (Mon, Wed, Fri 7:00), food log (daily 9 pm) and Sunday check-in (12 pm). Times are Pakistan time.
+              Gym (Tue–Fri 7:30), weigh-in (Mon, Wed, Fri 7:00), food log (daily 9 pm) and Sunday check-in (12 pm), Pakistan time. Three one-time steps:
             </p>
-            <button className="btn primary block" onClick={enable} disabled={busy}>
-              {busy ? 'Setting up…' : permission === 'granted' ? 'Show my reminder code' : 'Turn on reminders'}
-            </button>
-            {permission === 'granted' && (
-              <button className="btn block" style={{ marginTop: 8 }} onClick={test}>
-                Send a test notification
-              </button>
-            )}
-            {code && (
-              <div style={{ marginTop: 12 }}>
-                <p className="small">
-                  <b>One-time step:</b> copy this code and save it on GitHub as a secret named <code>PUSH_SUBSCRIPTION</code>. That lets GitHub send reminders to this phone.
-                </p>
-                <code className="block">{code}</code>
-                <div className="row" style={{ marginTop: 8 }}>
-                  <button
-                    className="btn block"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(code)
-                      toast('Copied')
-                    }}
-                  >
-                    Copy code
+
+            <h3>1. Create your keys</h3>
+            {!publicKey || privateKey ? (
+              <>
+                {!privateKey && (
+                  <button className="btn primary block" style={{ marginTop: 8 }} onClick={makeKeys}>
+                    Create reminder keys
                   </button>
-                  <a className="btn primary block" style={{ textDecoration: 'none' }} href={REPO_SECRETS_URL} target="_blank" rel="noreferrer">
-                    Open GitHub
-                  </a>
-                </div>
+                )}
+                {privateKey && (
+                  <>
+                    <CopyBox label="Public key" name="VAPID_PUBLIC_KEY" value={publicKey} where="variable" href={REPO_VARIABLES_URL} />
+                    <CopyBox label="Private key" name="VAPID_PRIVATE_KEY" value={privateKey} where="secret" href={REPO_SECRETS_URL} />
+                    <p className="tiny muted">The private key is shown only now and is not saved in the app. Save it on GitHub before closing Settings.</p>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="row between" style={{ marginTop: 6 }}>
+                <span className="chip green">Keys created</span>
+                <button className="btn sm ghost" onClick={makeKeys}>
+                  Make new keys
+                </button>
               </div>
             )}
+
+            <h3 style={{ marginTop: 16 }}>2. Connect this phone</h3>
+            <button className="btn primary block" style={{ marginTop: 8 }} onClick={subscribe} disabled={busy || !publicKey}>
+              {busy ? 'Setting up…' : code ? 'Done: code below' : 'Turn on reminders'}
+            </button>
+            {code && <CopyBox label="Phone code" name="PUSH_SUBSCRIPTION" value={code} where="secret" href={REPO_SECRETS_URL} />}
+
+            <h3 style={{ marginTop: 16 }}>3. Test it</h3>
+            <p className="small" style={{ margin: '4px 0 8px' }}>
+              On GitHub: <b>Actions → Reminders → Run workflow → test</b>. A notification should arrive within a minute.
+            </p>
+            <div className="row">
+              <a className="btn sm block" style={{ textDecoration: 'none' }} href={REPO_ACTIONS_URL} target="_blank" rel="noreferrer">
+                Open Actions
+              </a>
+              {permission === 'granted' && (
+                <button className="btn sm block" onClick={test}>
+                  Local test
+                </button>
+              )}
+            </div>
+            <p className="tiny muted" style={{ marginBottom: 0 }}>
+              New keys or a new phone? Redo the steps and update the same names on GitHub.
+            </p>
           </>
         )}
       </div>

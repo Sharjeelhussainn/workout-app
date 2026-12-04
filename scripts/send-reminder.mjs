@@ -1,16 +1,16 @@
 // Sends one push reminder to your phone. Run by .github/workflows/reminders.yml.
-// Needs repo secrets: VAPID_PRIVATE_KEY and PUSH_SUBSCRIPTION (the code from the app's Settings).
+// Needs: repo variable VAPID_PUBLIC_KEY, repo secrets VAPID_PRIVATE_KEY and PUSH_SUBSCRIPTION.
+// All three come from the app: Settings → Reminders.
 import * as wp from 'web-push'
 
 const webpush = wp.default ?? wp
 
-const PUBLIC_KEY = 'BFbpG1k9IcS_aNLfmpnnegAFhV5NydJBAnRWuBcmfMsJsIXbH1RHyBqXw5oPBJ8w8zw4BjFyUDsdUEupB85BiKI'
 const PLAN_START = process.env.PLAN_START || '2026-12-07' // Monday of week 1
 
-const { VAPID_PRIVATE_KEY, PUSH_SUBSCRIPTION, REMINDER } = process.env
+const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, PUSH_SUBSCRIPTION, REMINDER } = process.env
 
-if (!VAPID_PRIVATE_KEY || !PUSH_SUBSCRIPTION) {
-  console.log('Reminders not set up yet: add VAPID_PRIVATE_KEY and PUSH_SUBSCRIPTION secrets. Skipping.')
+if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !PUSH_SUBSCRIPTION) {
+  console.log('Reminders not set up yet: add the VAPID_PUBLIC_KEY variable and the VAPID_PRIVATE_KEY and PUSH_SUBSCRIPTION secrets. Skipping.')
   process.exit(0)
 }
 
@@ -60,7 +60,7 @@ if (!msg) {
   process.exit(0)
 }
 
-webpush.setVapidDetails('mailto:reminders@example.com', PUBLIC_KEY, VAPID_PRIVATE_KEY)
+webpush.setVapidDetails('mailto:reminders@example.com', VAPID_PUBLIC_KEY.trim(), VAPID_PRIVATE_KEY.trim())
 
 const subs = PUSH_SUBSCRIPTION.trim().startsWith('[') ? JSON.parse(PUSH_SUBSCRIPTION) : [JSON.parse(PUSH_SUBSCRIPTION)]
 let failed = 0

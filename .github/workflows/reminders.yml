@@ -48,6 +48,7 @@ jobs:
           node send-reminder.mjs
         env:
           REMINDER: ${{ steps.pick.outputs.kind }}
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
 

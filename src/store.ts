@@ -13,6 +13,7 @@ export interface Settings {
   proteinTarget: number
   ramadan: boolean
   creatine: boolean
+  vapidPublicKey: string
 }
 
 export interface SetEntry {
@@ -87,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   proteinTarget: 130,
   ramadan: false,
   creatine: false,
+  vapidPublicKey: '',
 }
 
 const KEY = 'sif-state-v1'
