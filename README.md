@@ -8,7 +8,7 @@ A personal iPhone web app for a 14-week cut-and-build plan: workout logger, food
 
 - **Today** – today's workout, week strip, weigh-in, protein and calories, a daily rule.
 - **Train** – each session pre-loaded from the plan (sets change by phase, deload and Ramadan mode). Shows last time's numbers, pre-fills the weight, rest timer, and tells you when to add weight. Form cues, a pain check and exercise swaps for the shoulder and wrist.
-- **Food** – a no-counting daily checklist, plus quick-tap meals (your usual foods are already in) with calories and protein.
+- **Food** – 152 foods with calories, protein, carbs, fat, fiber, sugar and sodium, portions (½× to 5×), a daily macro breakdown, and a no-counting checklist. Values come from the USDA nutrient database (lab-measured); desi dishes are standard home recipes built from USDA ingredient values with the oil and ghee counted; the KFC Zinger uses KFC UK's official figures. Rebuild the list with `scripts/foods/build.py`.
 - **Progress** – weight trend toward 57 kg against the target pace, waist, consistency, weekly check-ins, strength charts, strength tests (weeks 1, 8, 14) and progress photos.
 - **Plan** – the full plan: schedule, phases, rules, nutrition, Ramadan, exercise guide.
 
@@ -33,4 +33,4 @@ npm run dev     # local dev server
 npm run build   # production build in dist/
 ```
 
-Plan data lives in `src/data/plan.ts`, foods in `src/data/foods.ts`.
+Plan data lives in `src/data/plan.ts`. Foods are generated into `src/data/foods.ts` by `scripts/foods/build.py` (edit recipes there, then run it).

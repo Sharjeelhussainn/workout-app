@@ -40,8 +40,16 @@ export interface FoodItem {
   uid: string
   foodId?: string
   name: string
+  serving?: string
+  /** Per single serving. Older entries only have kcal and protein. */
   kcal: number
   protein: number
+  carbs?: number
+  fat?: number
+  fiber?: number
+  sugar?: number
+  sodium?: number
+  qty?: number // servings, default 1
 }
 
 export interface DayFood {

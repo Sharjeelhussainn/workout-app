@@ -126,11 +126,22 @@ export function weekStreak(sessions: Session[], start: string, today: string) {
 export function foodTotals(state: State, date: string) {
   const day = state.food[date]
   const items = day?.items ?? []
+  const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber') => Math.round(items.reduce((t, i) => t + (i[k] ?? 0) * (i.qty ?? 1), 0))
   return {
-    kcal: items.reduce((t, i) => t + i.kcal, 0),
-    protein: items.reduce((t, i) => t + i.protein, 0),
+    kcal: sum('kcal'),
+    protein: sum('protein'),
+    carbs: sum('carbs'),
+    fat: sum('fat'),
+    fiber: sum('fiber'),
     checks: day?.checks ?? {},
   }
+}
+
+/** Macro targets derived from calories and protein: fat ~28% of calories, carbs fill the rest. */
+export function macroTargets(kcal: number, protein: number) {
+  const fat = Math.round((kcal * 0.28) / 9)
+  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4))
+  return { fat, carbs, fiber: 30 }
 }
 
 export function kcalTargetFor(date: string, s: State['settings']) {
