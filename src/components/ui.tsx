@@ -22,6 +22,7 @@ type IconName =
   | 'clock'
   | 'moon'
   | 'bell'
+  | 'search'
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -78,6 +79,12 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
   bell: <path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 22, stroke = 2 }: { name: IconName; size?: number; stroke?: number }) {
@@ -108,6 +115,53 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
+    </div>
+  )
+}
+
+/** Height and offset of the part of the screen not covered by the keyboard (iOS). */
+function useVisibleViewport() {
+  const read = () => ({ h: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 })
+  const [vp, setVp] = useState(read)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const on = () => setVp(read())
+    vv.addEventListener('resize', on)
+    vv.addEventListener('scroll', on)
+    return () => {
+      vv.removeEventListener('resize', on)
+      vv.removeEventListener('scroll', on)
+    }
+  }, [])
+  return vp
+}
+
+/**
+ * Full-screen panel with a fixed header and its own scrolling body.
+ * It sizes itself to the area above the keyboard, so search results never slide under it.
+ */
+export function Panel({ title, onClose, header, children }: { title: string; onClose: () => void; header?: ReactNode; children: ReactNode }) {
+  const vp = useVisibleViewport()
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
+  return (
+    <div className="panel" style={{ height: vp.h, top: vp.top }} role="dialog" aria-label={title}>
+      <div className="panel-head">
+        <div className="sheet-head" style={{ marginBottom: 10 }}>
+          <h2>{title}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+        {header}
+      </div>
+      <div className="panel-body">{children}</div>
     </div>
   )
 }

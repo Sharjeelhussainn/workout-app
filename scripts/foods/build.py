@@ -41,13 +41,17 @@ def total(parts):
 
 ITEMS = []
 
-def add(id, name, serving, group, parts, note=None):
-    t, g = total(parts)
+DRY = {ATTA, MAIDA, BESAN, "20066", "20044", "01091"}  # flours, semolina, raw rice, milk powder: cooked weight differs
+
+def add(id, name, serving, group, parts, note=None, g=None):
+    t, grams = total(parts)
     src = "USDA" if len(parts) == 1 else "Recipe (USDA ingredients)"
-    ITEMS.append(dict(id=id, name=name, serving=serving, group=group, src=src, note=note, **t))
+    if g is None and not any(ndb in DRY for ndb, _ in parts):
+        g = grams  # dish weight = sum of ingredients (good enough for curries and plates)
+    ITEMS.append(dict(id=id, name=name, serving=serving, group=group, src=src, note=note, g=g, **t))
 
 def brand(id, name, serving, group, src, kcal, protein, carbs, fat, fiber=None, sugar=None, sodium=None, note=None):
-    ITEMS.append(dict(id=id, name=name, serving=serving, group=group, src=src, note=note,
+    ITEMS.append(dict(id=id, name=name, serving=serving, group=group, src=src, note=note, g=None,
                       kcal=kcal, protein=protein, carbs=carbs, fat=fat, fiber=fiber or 0, sugar=sugar or 0, sodium=sodium or 0))
 
 B = "Breakfast"
@@ -61,12 +65,12 @@ add("egg-white", "Egg white", "1 large", B, [("01124", 33)])
 add("bran-bread", "Bran bread", "1 slice (36 g)", B, [("18066", 36)])
 add("wheat-bread", "Brown / wheat bread", "1 slice (29 g)", B, [("18064", 29)])
 add("white-bread", "White bread", "1 slice (29 g)", B, [("18069", 29)])
-add("paratha", "Paratha, homemade", "1 medium, with ghee", B, [(ATTA, 60), (GHEE, 12)], "Restaurant parathas often have 2× the ghee")
+add("paratha", "Paratha, homemade", "1 medium, with ghee", B, [(ATTA, 60), (GHEE, 12)], "Restaurant parathas often have 2× the ghee", g=95)
 add("paratha-frozen", "Paratha, frozen (packet)", "1 piece (79 g)", B, [("28286", 79)])
-add("anda-paratha", "Anda paratha", "paratha + 1 fried egg", B, [(ATTA, 60), (GHEE, 12), (EGG, 50), (OIL, 4)])
+add("anda-paratha", "Anda paratha", "paratha + 1 fried egg", B, [(ATTA, 60), (GHEE, 12), (EGG, 50), (OIL, 4)], g=140)
 add("halwa-puri", "Halwa puri plate", "2 puri, halwa, cholay", B,
     [(ATTA, 60), (OIL, 16), ("20066", 20), (GHEE, 10), (SUGAR, 20), (CHICKPEA, 120), (OIL, 8), (ONION, 15), (TOM, 15)], "Heavy: ~1 day's treat")
-add("puri", "Puri", "1 piece", B, [(ATTA, 30), (OIL, 8)])
+add("puri", "Puri", "1 piece", B, [(ATTA, 30), (OIL, 8)], g=45)
 add("tea", "Chai with milk + sugar", "1 cup (2 tsp sugar)", B, [("14355", 180), (MILK, 60), (SUGAR, 8)])
 add("tea-nosugar", "Chai with milk, no sugar", "1 cup", B, [("14355", 180), (MILK, 60)])
 add("doodh-patti", "Doodh patti", "1 cup, sugar", B, [(MILK, 200), (SUGAR, 8)])
@@ -84,8 +88,8 @@ add("honey", "Honey", "1 tbsp (21 g)", B, [("19296", 21)])
 add("jam", "Jam", "1 tbsp (20 g)", B, [("19297", 20)])
 
 R = "Breads & rice"
-add("roti", "Roti / chapati", "1 medium, no ghee", R, [(ATTA, 40)])
-add("roti-ghee", "Roti with ghee", "1 medium + 1 tsp ghee", R, [(ATTA, 40), (GHEE, 5)])
+add("roti", "Roti / chapati", "1 medium, no ghee", R, [(ATTA, 40)], g=60)
+add("roti-ghee", "Roti with ghee", "1 medium + 1 tsp ghee", R, [(ATTA, 40), (GHEE, 5)], g=65)
 add("naan", "Naan (tandoori)", "1 piece (~120 g)", R, [("28307", 120)])
 add("rice", "Rice, plain (cooked)", "1 plate (200 g)", R, [(RICE, 200)])
 add("rice-cup", "Rice, plain (cooked)", "1 cup (158 g)", R, [(RICE, 158)])
@@ -107,7 +111,7 @@ add("seekh-kebab", "Seekh kebab, beef", "1 piece (~60 g)", M, [("23574", 55), (O
 add("chicken-seekh", "Seekh kebab, chicken", "1 piece (~60 g)", M, [(CHK_LEG, 55), (OIL, 3), (ONION, 5)])
 add("shami-kebab", "Shami kebab", "1 piece (~50 g)", M, [(BEEF_STEW, 25), (CHICKPEA, 15), (EGG, 5), (OIL, 5)])
 add("chapli-kebab", "Chapli kebab", "1 piece (~130 g)", M, [(MINCE, 100), (OIL, 10), (TOM, 10), (ONION, 10), (EGG, 5)])
-add("fried-fish", "Fried fish", "1 portion (~160 g)", M, [("15262", 130), (BESAN, 15), (OIL, 15)])
+add("fried-fish", "Fried fish", "1 portion (~160 g)", M, [("15262", 130), (BESAN, 15), (OIL, 15)], g=160)
 add("grilled-fish", "Grilled fish", "1 fillet (~130 g)", M, [("15262", 130)])
 add("prawns", "Prawns (cooked)", "100 g", M, [("15271", 100)])
 add("beef-mutton", "Beef, lean (cooked)", "100 g", M, [(BEEF_STEW, 100)])
@@ -121,8 +125,8 @@ add("chicken-salan", "Chicken salan (home)", "1 bowl", C, [(CHK_LEG, 100), (OIL,
 add("chicken-handi", "Chicken handi / white karahi", "1 serving", C, [(CHK_BREAST, 120), (OIL, 15), (YOG, 60), ("01017", 15), (TOM, 30)])
 add("beef-qorma", "Beef qorma", "1 bowl", C, [(BEEF_STEW, 120), (OIL, 20), (ONION, 40), (YOG, 20)])
 add("mutton-karahi", "Mutton karahi", "1 serving", C, [(LAMB, 120), (OIL, 15), (TOM, 60)])
-add("nihari", "Nihari", "1 bowl", C, [("13228", 150), (GHEE, 25), (MAIDA, 8)], "Skip the extra ghee on top to save ~100 kcal")
-add("haleem", "Haleem", "1 bowl", C, [(BEEF_STEW, 60), (LENTIL, 80), (CHICKPEA, 40), ("20649", 25), (OIL, 15), (ONION, 15)])
+add("nihari", "Nihari", "1 bowl", C, [("13228", 150), (GHEE, 25), (MAIDA, 8)], "Skip the extra ghee on top to save ~100 kcal", g=300)
+add("haleem", "Haleem", "1 bowl", C, [(BEEF_STEW, 60), (LENTIL, 80), (CHICKPEA, 40), ("20649", 25), (OIL, 15), (ONION, 15)], g=300)
 add("aloo-gosht", "Aloo gosht", "1 bowl", C, [(BEEF_STEW, 90), (POTATO, 100), (OIL, 15), (TOM, 40), (ONION, 30)])
 add("keema", "Keema", "1 bowl", C, [(MINCE, 100), (OIL, 8), (ONION, 30), (TOM, 40)])
 add("keema-matar", "Keema matar", "1 bowl", C, [(MINCE, 90), ("11313", 60), (OIL, 8), (ONION, 30), (TOM, 40)])
@@ -165,10 +169,10 @@ add("pizza", "Pizza slice, regular crust", "1 slice of a large", E, [("21277", 1
 add("pizza-pan", "Pizza slice, pan crust (meat)", "1 slice of a large", E, [("21498", 125)])
 add("pizza-thin", "Pizza slice, thin crust", "1 slice of a large", E, [("21491", 80)])
 add("shawarma", "Chicken shawarma", "1 (pita)", E, [("18041", 60), (CHK_LEG, 100), (MAYO, 15), (YOG, 10), (TOM, 20), (CUC, 20)])
-add("paratha-roll", "Chicken paratha roll", "1 roll", E, [(ATTA, 60), (GHEE, 12), (CHK_BREAST, 100), (MAYO, 15), (ONION, 15)])
+add("paratha-roll", "Chicken paratha roll", "1 roll", E, [(ATTA, 60), (GHEE, 12), (CHK_BREAST, 100), (MAYO, 15), (ONION, 15)], g=225)
 add("bun-kebab", "Bun kebab", "1 (with egg)", E, [("18350", 50), (BEEF_STEW, 25), (CHICKPEA, 15), (EGG, 55), (OIL, 9), (ONION, 10)])
-add("samosa", "Samosa (aloo)", "1 medium", E, [(MAIDA, 25), (POTATO, 40), ("11313", 5), (OIL, 12)])
-add("pakora", "Pakoras", "5 pieces (~75 g)", E, [(BESAN, 25), (ONION, 20), (POTATO, 20), (OIL, 12)])
+add("samosa", "Samosa (aloo)", "1 medium", E, [(MAIDA, 25), (POTATO, 40), ("11313", 5), (OIL, 12)], g=90)
+add("pakora", "Pakoras", "5 pieces (~75 g)", E, [(BESAN, 25), (ONION, 20), (POTATO, 20), (OIL, 12)], g=75)
 add("falafel", "Falafel", "3 pieces", E, [("16138", 51)])
 
 S = "Snacks & sweets"
@@ -177,10 +181,10 @@ add("popcorn", "Popcorn, plain", "3 cups (24 g)", S, [("19034", 24)])
 add("biscuits", "Biscuits / cookies", "3 cookies (34 g)", S, [("18158", 34)])
 add("chocolate", "Milk chocolate bar", "1 bar (44 g)", S, [("19120", 44)])
 add("ice-cream", "Ice cream, vanilla", "1 scoop (66 g)", S, [("19095", 66)])
-add("kheer", "Kheer", "1 bowl (~145 g)", S, [(MILK, 120), ("20044", 10), (SUGAR, 15)])
-add("gulab-jamun", "Gulab jamun", "1 piece", S, [("01091", 10), (MAIDA, 3), (GHEE, 5), (SUGAR, 15)])
-add("jalebi", "Jalebi", "50 g", S, [(MAIDA, 15), (OIL, 8), (SUGAR, 20)])
-add("halwa", "Suji halwa", "1 small bowl", S, [("20066", 25), (GHEE, 12), (SUGAR, 25)])
+add("kheer", "Kheer", "1 bowl (~145 g)", S, [(MILK, 120), ("20044", 10), (SUGAR, 15)], g=145)
+add("gulab-jamun", "Gulab jamun", "1 piece", S, [("01091", 10), (MAIDA, 3), (GHEE, 5), (SUGAR, 15)], g=40)
+add("jalebi", "Jalebi", "50 g", S, [(MAIDA, 15), (OIL, 8), (SUGAR, 20)], g=50)
+add("halwa", "Suji halwa", "1 small bowl", S, [("20066", 25), (GHEE, 12), (SUGAR, 25)], g=90)
 add("crackers", "Salted crackers", "5 crackers", S, [("18228", 15)])
 
 F = "Fruits & nuts"
@@ -237,6 +241,8 @@ for it in ITEMS:
     o = dict(id=it["id"], name=it["name"], serving=it["serving"], group=it["group"],
              kcal=r(it["kcal"]), protein=r(it["protein"], 1), carbs=r(it["carbs"], 1), fat=r(it["fat"], 1),
              fiber=r(it["fiber"], 1), sugar=r(it["sugar"], 1), sodium=r(it["sodium"]), src=it["src"])
+    if it.get("g"):
+        o["g"] = r(it["g"])
     if it.get("note"):
         o["note"] = it["note"]
     rows.append(o)
@@ -268,6 +274,8 @@ export interface Food {{
   name: string
   serving: string
   group: FoodGroup | 'My foods'
+  /** weight of one serving in grams, when known */
+  g?: number
   kcal: number
   protein: number
   carbs?: number

@@ -962,3 +962,107 @@ code.block {
   font-size: 13px;
   flex: none;
 }
+
+/* ---------- full-screen panel (food search) ---------- */
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  animation: up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.panel-head {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 0;
+  border-bottom: 0.5px solid var(--line);
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px);
+}
+.search-box {
+  position: relative;
+  margin-bottom: 10px;
+}
+.search-box input {
+  padding-left: 38px;
+  padding-right: 38px;
+}
+.search-box .s-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--faint);
+  display: grid;
+}
+.search-box .s-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  background: var(--line);
+  color: var(--muted);
+}
+.seg.meals {
+  margin-bottom: 10px;
+}
+.seg.meals button {
+  font-size: 13px;
+}
+
+/* ---------- meal sections ---------- */
+.meal {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.meal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.meal-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+.meal-head .sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.meal .list-item:first-of-type {
+  border-top: 0.5px solid var(--line);
+}
+.search-box input::-webkit-search-cancel-button,
+.search-box input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.macro .m-val {
+  font-size: 13px;
+  margin: 1px 0 5px;
+  white-space: nowrap;
+}

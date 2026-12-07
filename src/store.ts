@@ -36,8 +36,11 @@ export interface Session {
   finishedAt?: number
 }
 
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snacks'
+
 export interface FoodItem {
   uid: string
+  meal?: Meal
   foodId?: string
   name: string
   serving?: string
@@ -49,7 +52,9 @@ export interface FoodItem {
   fiber?: number
   sugar?: number
   sodium?: number
-  qty?: number // servings, default 1
+  qty?: number // servings, default 1 (can be 0.25, 0.5, 1.5…)
+  g?: number // grams in one serving, when known
+  byGrams?: boolean // show the amount in grams
 }
 
 export interface DayFood {
