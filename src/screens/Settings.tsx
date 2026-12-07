@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NumInput, Sheet, Switch, toast } from '../components/ui'
 import { REPO_ACTIONS_URL, REPO_SECRETS_URL, REPO_VARIABLES_URL } from '../config'
 import { loadPhoto, savePhoto } from '../photos'
 import { getState, replaceState, resetState, update, useStore, type Settings, type State } from '../store'
 import { todayKey } from '../dates'
+import { connectWidget, disconnectWidget, getLink, onLinkChange, syncSoon, widgetScript } from '../widgetSync'
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const st = useStore((x) => x.settings)
@@ -60,6 +61,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <Reminders />
+      <WidgetSetup />
       <Backup />
 
       <div className="section-label">Danger zone</div>
@@ -233,6 +235,114 @@ function Reminders() {
             <p className="tiny muted" style={{ marginBottom: 0 }}>
               New keys or a new phone? Redo the steps and update the same names on GitHub.
             </p>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- widget
+
+const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Sharjeel%20is%20Fit%20widget'
+const SCRIPTABLE_URL = 'https://apps.apple.com/app/scriptable/id1405459188'
+
+function WidgetSetup() {
+  const [link, setLink] = useState(getLink())
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [showScript, setShowScript] = useState(false)
+  useEffect(() => {
+    const off = onLinkChange(() => setLink(getLink()))
+    return () => {
+      off()
+    }
+  }, [])
+
+  const connect = async () => {
+    if (!token.trim()) return toast('Paste your GitHub token first')
+    setBusy(true)
+    try {
+      await connectWidget(token)
+      setToken('')
+      setShowScript(true)
+      toast('Widget connected')
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copy = async (s: string, msg: string) => {
+    await navigator.clipboard.writeText(s)
+    toast(msg)
+  }
+
+  return (
+    <>
+      <div className="section-label">Home screen widget</div>
+      <div className="card prose">
+        {!link ? (
+          <>
+            <p className="small" style={{ marginTop: 0 }}>
+              Shows today's workout, protein and calories on your home screen and lock screen. It uses the free <b>Scriptable</b> app, and the app saves a small daily summary to a private gist on your GitHub.
+            </p>
+            <h3>1. Install Scriptable</h3>
+            <a className="btn sm block" style={{ textDecoration: 'none', margin: '6px 0 14px' }} href={SCRIPTABLE_URL} target="_blank" rel="noreferrer">
+              Open the App Store
+            </a>
+            <h3>2. Make a GitHub token</h3>
+            <p className="small" style={{ margin: '4px 0 6px' }}>
+              On the page that opens: set <b>Expiration</b> to <b>No expiration</b>, keep only <b>gist</b> ticked, tap <b>Generate token</b>, then copy it. It can only touch your gists and stays on this phone.
+            </p>
+            <a className="btn sm block" style={{ textDecoration: 'none', marginBottom: 14 }} href={TOKEN_URL} target="_blank" rel="noreferrer">
+              Open GitHub
+            </a>
+            <h3>3. Paste it here</h3>
+            <input type="password" placeholder="ghp_…" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" style={{ margin: '6px 0 8px' }} />
+            <button className="btn primary block" onClick={connect} disabled={busy}>
+              {busy ? 'Connecting…' : 'Connect widget'}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="row between">
+              <span className={`chip ${link.lastError ? 'red' : 'green'}`}>{link.lastError ? 'Sync problem' : 'Connected'}</span>
+              <span className="muted tiny">{link.lastSync ? `Last sync ${new Date(link.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+            </div>
+            {link.lastError && <p className="small" style={{ color: 'var(--red)' }}>{link.lastError}</p>}
+            <h3 style={{ marginTop: 14 }}>4. Add the script to Scriptable</h3>
+            <p className="small" style={{ margin: '4px 0 8px' }}>
+              Copy the script, open Scriptable, tap <b>+</b>, paste, and name it <b>Sharjeel is Fit</b>. Tap ▶︎ once to preview.
+            </p>
+            <div className="row">
+              <button className="btn sm primary block" onClick={() => copy(widgetScript(link.gistId), 'Script copied')}>
+                Copy widget script
+              </button>
+              <button className="btn sm block" onClick={() => setShowScript(!showScript)}>
+                {showScript ? 'Hide' : 'Show'} script
+              </button>
+            </div>
+            {showScript && <code className="block" style={{ marginTop: 8, maxHeight: 180 }}>{widgetScript(link.gistId)}</code>}
+            <h3 style={{ marginTop: 14 }}>5. Put it on your screen</h3>
+            <ul className="small" style={{ margin: '4px 0 8px' }}>
+              <li>
+                <b>Home screen:</b> long-press → <b>Edit</b> → <b>Add Widget</b> → Scriptable → pick small, medium or large → add. Long-press the widget → <b>Edit Widget</b> → Script: <b>Sharjeel is Fit</b>.
+              </li>
+              <li>
+                <b>Lock screen:</b> long-press the lock screen → <b>Customize</b> → Lock Screen → tap the widget area → Scriptable → then tap it and choose the script.
+              </li>
+            </ul>
+            <p className="tiny muted">The widget updates every 15–30 minutes (iOS decides), and right after you leave this app.</p>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="btn sm block" onClick={() => { syncSoon(0); toast('Syncing…') }}>
+                Sync now
+              </button>
+              <button className="btn sm danger block" onClick={() => { disconnectWidget(); toast('Widget disconnected') }}>
+                Disconnect
+              </button>
+            </div>
           </>
         )}
       </div>

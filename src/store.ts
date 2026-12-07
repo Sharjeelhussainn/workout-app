@@ -170,6 +170,10 @@ export function resetState() {
   listeners.forEach((l) => l())
 }
 
+export function subscribeStore(l: () => void) {
+  return subscribe(l)
+}
+
 function subscribe(l: () => void) {
   listeners.add(l)
   return () => listeners.delete(l)

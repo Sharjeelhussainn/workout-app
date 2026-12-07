@@ -23,6 +23,8 @@ All data stays on the phone (localStorage + IndexedDB). Use **Settings → Backu
    2. **Turn on reminders** → save the phone code as a **secret** `PUSH_SUBSCRIPTION`.
    3. **Actions → Reminders → Run workflow → test**.
 
+4. **Home screen widget (optional):** in the app, **Settings → Home screen widget**. Install the free **Scriptable** app, make a GitHub token with only the `gist` permission, paste it, then copy the widget script into Scriptable. The app keeps a tiny daily summary (today's workout, protein, calories) in a private gist; the widget reads it. Sizes: small, medium, large and lock screen. The token stays on the phone and is never in backups. Script source: `src/widget/scriptable.js`.
+
 Reminder times (Pakistan time): weigh-in Mon/Wed/Fri 7:00, gym Tue–Fri 7:30, food log daily 9 pm, check-in Sunday 12 pm. GitHub may deliver them up to ~15–30 minutes late. To change times, edit the `cron` lines in `.github/workflows/reminders.yml` (they are in UTC = Pakistan time − 5 h).
 
 ## Develop
