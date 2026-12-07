@@ -96,26 +96,10 @@ const C = {
   red: Color.dynamic(new Color('#e0342b'), new Color('#ff5a50')),
 }
 
-function barImage(value, max, color, width = 120, height = 8) {
-  const ctx = new DrawContext()
-  ctx.size = new Size(width, height)
-  ctx.opaque = false
-  ctx.respectScreenScale = true
-  const track = new Path()
-  track.addRoundedRect(new Rect(0, 0, width, height), height / 2, height / 2)
-  ctx.addPath(track)
-  ctx.setFillColor(C.track)
-  ctx.fillPath()
-  const pct = max > 0 ? Math.min(1, value / max) : 0
-  if (pct > 0) {
-    const fill = new Path()
-    fill.addRoundedRect(new Rect(0, 0, Math.max(height, width * pct), height), height / 2, height / 2)
-    ctx.addPath(fill)
-    ctx.setFillColor(color)
-    ctx.fillPath()
-  }
-  return ctx.getImage()
-}
+// Widget widths in points, from the screen width (iOS doesn't tell scripts the widget size).
+const SW = Device.screenSize().width
+const SMALL_W = SW >= 428 ? 170 : SW >= 390 ? 158 : SW >= 375 ? 155 : 141
+const MEDIUM_W = SW >= 428 ? 364 : SW >= 390 ? 338 : SW >= 375 ? 329 : 292
 
 function ringImage(value, max, color, size = 60, line = 6) {
   const ctx = new DrawContext()
@@ -158,15 +142,28 @@ function statusText(t) {
 
 function metric(stack, label, value, max, unit, color, width) {
   const row = stack.addStack()
+  row.size = new Size(width, 0)
   row.layoutHorizontally()
   text(row, label, 11, C.muted, 'semibold')
   row.addSpacer()
   text(row, `${Math.round(value)}`, 11, C.text, 'bold')
   text(row, ` / ${max}${unit}`, 11, C.muted)
   stack.addSpacer(3)
-  const over = unit === '' && value > max * 1.05
-  const img = stack.addImage(barImage(value, max, over ? C.red : color, width))
-  img.imageSize = new Size(width, 6)
+  // Bar built from stacks so it is exactly as wide as the text row and starts at the left edge.
+  const track = stack.addStack()
+  track.size = new Size(width, 6)
+  track.cornerRadius = 3
+  track.backgroundColor = C.track
+  track.layoutHorizontally()
+  const pct = max > 0 ? Math.min(1, value / max) : 0
+  if (pct > 0) {
+    const fill = track.addStack()
+    fill.size = new Size(Math.max(6, Math.round(width * pct)), 6)
+    fill.cornerRadius = 3
+    const over = unit === '' && value > max * 1.05
+    fill.backgroundColor = over ? C.red : color
+  }
+  track.addSpacer()
 }
 
 // ---------------------------------------------------------------- layouts
@@ -178,9 +175,9 @@ function small(w, t) {
   title.lineLimit = 2
   text(w, t.rest ? `Next ${t.next}` : statusText(t), 11, t.status === 'done' ? C.green : C.muted, 'semibold')
   w.addSpacer()
-  metric(w, 'PROTEIN', t.protein, t.proteinTarget, ' g', C.green, 120)
+  metric(w, 'PROTEIN', t.protein, t.proteinTarget, ' g', C.green, SMALL_W - 28)
   w.addSpacer(6)
-  metric(w, 'KCAL', t.kcal, t.kcalTarget, '', C.accent, 120)
+  metric(w, 'KCAL', t.kcal, t.kcalTarget, '', C.accent, SMALL_W - 28)
 }
 
 function medium(w, t) {
@@ -202,9 +199,10 @@ function medium(w, t) {
   const right = row.addStack()
   right.layoutVertically()
   right.addSpacer()
-  metric(right, 'PROTEIN', t.protein, t.proteinTarget, ' g', C.green, 150)
+  const rightW = MEDIUM_W - 32 - 130 - 14
+  metric(right, 'PROTEIN', t.protein, t.proteinTarget, ' g', C.green, rightW)
   right.addSpacer(10)
-  metric(right, 'CALORIES', t.kcal, t.kcalTarget, '', C.accent, 150)
+  metric(right, 'CALORIES', t.kcal, t.kcalTarget, '', C.accent, rightW)
   right.addSpacer(6)
   const left2 = t.kcalTarget - t.kcal
   text(right, t.kcal === 0 ? 'Nothing logged yet' : left2 >= 0 ? `${left2} kcal left · ${Math.max(0, t.proteinTarget - t.protein)} g protein to go` : `${-left2} kcal over`, 10, C.muted)
